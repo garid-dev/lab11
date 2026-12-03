@@ -9,7 +9,14 @@
   <title>Лаб 11 — Монголын өнгө галерей</title>
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/app.js"></script>
+  <!-- Module-уудыг зэрэг татаж, галерей зурагдтал эхний paint-ийг хүлээлгэнэ (CLS 0) -->
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/counter.js">
+  <link rel="modulepreload" href="js/tabs.js">
+  <link rel="modulepreload" href="js/lightbox.js">
+  <link rel="modulepreload" href="js/utils.js">
+  <link rel="modulepreload" href="js/echo.js">
+  <script type="module" src="js/app.js" blocking="render"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Үндсэн агуулга руу шилжих</a>

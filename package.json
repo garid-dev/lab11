@@ -1,0 +1,16 @@
+{
+  "name": "lab11-dom-events",
+  "private": true,
+  "type": "module",
+  "description": "Лаб 11: DOM ба Event — tab, lightbox, like, аюулгүй хайлт",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/",
+    "test:keyboard": "node tools/keyboard-e2e.mjs",
+    "lighthouse": "node tools/lighthouse.mjs"
+  },
+  "devDependencies": {
+    "lighthouse": "^12.0.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}

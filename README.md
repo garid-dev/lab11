@@ -7,16 +7,20 @@
 ES module ашигладаг тул `file://`-ээр биш, локал серверээр нээнэ:
 
 ```bash
-python -m http.server 8000      # эсвэл VS Code Live Server
-# http://localhost:8000/
+npm install            # зөвхөн test:keyboard ба lighthouse-д хэрэгтэй
+npm start              # http://localhost:8000/  (эсвэл python -m http.server 8000 / Live Server)
+npm test               # цэвэр функцуудын 15 тест (node --test)
+npm run test:keyboard  # хулганагүй e2e: жинхэнэ гарын event, 9 шалгалт
+npm run lighthouse     # mobile + desktop, тайлан reports/ руу
 ```
+
+`test:keyboard` ба `lighthouse` нь суусан Chrome эсвэл Edge-ийг ашиглана (өөр байршилд бол `CHROME_PATH`).
 
 | Хуудас | Зорилго |
 |---|---|
 | `index.html` | Галерей |
 | `tests/index.html` | Цэвэр функцуудын 15 тест (хөтөч дээр) |
-| `tests/dom-smoke.html` | DOM ба гарын 8 smoke тест (iframe дотор аппыг удирдана) |
-| `node --test tests/` | Ижил 15 тестийг Node.js-ээр |
+| `tests/dom-smoke.html` | DOM-ын 8 smoke тест (iframe дотор аппыг synthetic event-ээр удирдана) |
 
 ## Файлын бүтэц
 
@@ -31,6 +35,8 @@ js/utils.js         escapeHtml, debounce                  (Даалгавар 4)
 js/echo.js          засагдсан хайлт: normalizeQuery, searchPhotos, highlight, echoHtml
 js/app.js           төлөв, render, event delegation
 tests/              cases.js (нийтлэг тест), Node ба хөтчийн runner, DOM smoke
+tools/              serve.mjs (статик сервер), keyboard-e2e.mjs, lighthouse.mjs
+reports/            Lighthouse-ийн HTML тайлан ба оноо
 ```
 
 ## 1. createCounter, toggleInSet, like
@@ -102,26 +108,33 @@ index.html?q=<img src=x onerror=alert(document.cookie)>
 
 ## Тест
 
-- `tests/index.html` — **15/15** (Edge headless дээр ажиллуулсан).
-- `tests/dom-smoke.html` — **8/8**: tab-ын сум/Home/End ба roving tabindex, like-ийн дараах focus, lightbox-ын сум, эргэлт, хаасны дараах focus, шүүгдсэн tab доторх lightbox, debounce, XSS (input ба `?q=`), Enter.
-- 360px өргөнд хэвтээ гүйлгэлт үүсэхгүй (`scrollWidth === clientWidth`).
+| Тест | Үр дүн | Юуг шалгана |
+|---|---|---|
+| `npm test` (Node 26) | **15/15** | createCounter, toggleInSet, wrapIndex, tabIndexFromKey, filterByTab, stepIndex, captionText, escapeHtml, highlight, echoHtml, searchPhotos, debounce |
+| `tests/index.html` (Edge) | **15/15** | Ижил тестүүд хөтөч дээр |
+| `npm run test:keyboard` | **9/9** | Жинхэнэ гарын event: Tab дараалал (skip link → хайлт → tab → зураг → like), Shift+Tab, сумнууд `preventDefault`-тай, Space/Enter-ээр like хийхэд focus хэвээр, Enter-ээр lightbox нээх, ← → ба эргэлт, focus trap, **Esc**-ээр хаахад focus буцах, ✕ товч, debounce, XSS (input ба `?q=`), console алдаагүй |
+| `tests/dom-smoke.html` | **8/8** | DOM-ын ижил урсгал synthetic event-ээр |
+
+360px өргөнд хэвтээ гүйлгэлт үүсэхгүй (`scrollWidth === clientWidth`).
 
 ## Lighthouse
 
-Chrome/Edge DevTools → **Lighthouse** → Mode: Navigation, Device: Mobile ба Desktop → Analyze. `http://localhost:8000/`-ээс ажиллуулна (`file://` биш).
-
-Оноо өндөр гарахаар хийсэн зүйлс:
-
-- **Accessibility**: `lang="mn"`, бүх зурагт `alt`, товч бүр нэртэй (`aria-label` эсвэл visually-hidden текст), `label`-тэй input, зөв гарчгийн дараалал (h1 → h2 → h3), өнгөний ялгарал AA, ARIA tabs/dialog.
-- **Performance**: framework-гүй, зургууд жижиг SVG, `width/height` (CLS байхгүй), эхний 3-аас бусад нь `loading="lazy"`, `decoding="async"`, module script defer-ээр ачаалагдана.
-- **Best Practices**: CSP, console алдаагүй, HTTPS-ээс бусад нөөц байхгүй.
-- **SEO**: `meta description`, `viewport`, `title`, уншигдах фонтын хэмжээ.
+`npm run lighthouse` (Lighthouse 12.8, headless Edge, `http://localhost`). Тайлан: [`reports/lighthouse-mobile.html`](reports/lighthouse-mobile.html), [`reports/lighthouse-desktop.html`](reports/lighthouse-desktop.html).
 
 | Ангилал | Mobile | Desktop |
 |---|---|---|
-| Performance |  |  |
-| Accessibility |  |  |
-| Best Practices |  |  |
-| SEO |  |  |
+| Performance | **100** | **100** |
+| Accessibility | **100** | **100** |
+| Best Practices | **100** | **100** |
+| SEO | **100** | **100** |
 
-> Оноог өөрийн компьютер дээр Lighthouse ажиллуулж бөглөнө.
+Mobile: FCP 1.1 s, LCP 1.4 s, CLS 0, TBT 0 ms. Desktop: FCP 0.3 s, LCP 0.4 s, CLS 0, TBT 0 ms.
+
+**Засварласан асуудал:** эхний шалгалтаар Performance mobile 80 / desktop 92, **CLS 0.433** гарсан. Хуудас зурагдсаны дараа module script ажиллаж картуудыг нэмдэг тул доорх хэсэг доош үсэрч байв. `<link rel="modulepreload">` (6 module-ийг зэрэг татах) болон `<script type="module" blocking="render">` (галерей зурагдтал эхний paint-ийг хүлээх) нэмж CLS-ийг 0 болгов. `blocking="render"`-ийг дэмждэггүй хөтөч (Firefox) энгийн module шиг ачаалдаг тул ажиллагаа өөрчлөгдөхгүй.
+
+Бусад оноонд нөлөөлсөн зүйлс:
+
+- **Accessibility**: `lang="mn"`, бүх зурагт `alt`, товч бүр нэртэй (`aria-label` эсвэл visually-hidden текст), `label`-тэй input, гарчгийн зөв дараалал (h1 → h2 → h3), AA өнгөний ялгарал, ARIA tabs ба `<dialog>`.
+- **Performance**: framework-гүй, зургууд жижиг SVG, `width/height` ба `aspect-ratio`, эхний 3-аас бусад нь `loading="lazy"`.
+- **Best Practices**: CSP, console алдаагүй.
+- **SEO**: `meta description`, `viewport`, `title`.
